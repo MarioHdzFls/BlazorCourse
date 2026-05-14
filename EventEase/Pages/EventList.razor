@@ -1,0 +1,215 @@
+@page "/"
+@page "/events"
+@using EventEase.Models
+@using EventEase.Services
+@using EventEase.Components
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.AspNetCore.WebUtilities
+@using System.Diagnostics
+@inject EventService EventService
+@inject NavigationManager NavigationManager
+
+<div class="events-container">
+    <header class="page-header">
+        <h1>EventEase - Upcoming Events</h1>
+        <p>Discover and register for amazing corporate and social events.</p>
+    </header>
+
+    @if (events == null)
+    {
+        <p class="loading">Loading events...</p>
+    }
+    else if (events.Count == 0)
+    {
+        <p class="no-events">No events found.</p>
+    }
+    else
+    {
+        @if (benchmarkMode)
+        {
+            <div class="benchmark-info">
+                <span>Loaded <strong>@loadedCount</strong> events</span>
+                <span>Generation: <strong>@generationTimeMs ms</strong></span>
+                <span>First Render: <strong>@firstRenderTimeMs ms</strong></span>
+            </div>
+        }
+
+        <div class="events-list-wrapper">
+            <Virtualize Items="events" ItemSize="400" OverscanCount="10">
+                <ItemContent Context="eventItem">
+                    <div class="event-item-container">
+                        <EventCard 
+                            Event="eventItem" 
+                            OnViewDetails="HandleViewDetails"
+                            OnRegister="HandleRegister" />
+                    </div>
+                </ItemContent>
+                <Placeholder>
+                    <div class="event-item-container">
+                        <div class="event-card-placeholder">Loading...</div>
+                    </div>
+                </Placeholder>
+            </Virtualize>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Event>? events;
+    private int loadedCount = 0;
+    private bool benchmarkMode = false;
+    private long generationTimeMs = 0;
+    private long firstRenderTimeMs = 0;
+    private Stopwatch sw = new Stopwatch();
+    private bool firstRenderRecorded = false;
+    private int requestedCount = 0;
+
+    /// <summary>
+    /// Initializes the component and loads events asynchronously. Uses Virtualize to improve rendering
+    /// performance with large datasets. When ?count=N is provided, runs in benchmark mode.
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        // Yield to allow UI to render "Loading" placeholder when working with large datasets.
+        await Task.Yield();
+
+        // Carga de un dataset grande por defecto para probar el rendimiento del Virtualize
+        int count = 1500;
+
+        try
+        {
+            var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+            var query = QueryHelpers.ParseQuery(uri.Query);
+            if (query.TryGetValue("count", out var val) && int.TryParse(val.ToString(), out var parsed) && parsed > 0)
+            {
+                count = parsed;
+            }
+        }
+        catch
+        {
+            // ignore query parsing errors and fall back to defaults
+        }
+
+        requestedCount = count;
+        benchmarkMode = count > 0;
+
+        // Start stopwatch to measure generation + render time
+        sw.Restart();
+
+        if (count > 0)
+        {
+            // Load synthetic dataset when ?count=N is provided
+            events = EventService.GetAllEvents(count);
+        }
+        else
+        {
+            events = EventService.GetAllEvents();
+        }
+
+        generationTimeMs = sw.ElapsedMilliseconds;
+        loadedCount = events?.Count ?? 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (benchmarkMode && !firstRenderRecorded)
+        {
+            firstRenderTimeMs = sw.ElapsedMilliseconds;
+            firstRenderRecorded = true;
+            sw.Stop();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    /// <summary>
+    /// Handles navigation to event details page.
+    /// </summary>
+    /// <param name="eventId">The ID of the event to view.</param>
+    private void HandleViewDetails(int eventId)
+    {
+        NavigationManager.NavigateTo($"/event-details/{eventId}");
+    }
+
+    /// <summary>
+    /// Handles navigation to registration page.
+    /// </summary>
+    /// <param name="eventId">The ID of the event to register for.</param>
+    private void HandleRegister(int eventId)
+    {
+        NavigationManager.NavigateTo($"/register/{eventId}");
+    }
+}
+
+<style>
+    .events-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .page-header h1 {
+        font-size: 2.5em;
+        color: #333;
+        margin: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-header p {
+        color: #666;
+        font-size: 1.1em;
+        margin-top: 10px;
+    }
+
+    .events-list-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 25px;
+        padding-bottom: 50px;
+    }
+
+    .event-item-container {
+        width: 350px;
+        min-height: 400px;
+    }
+
+    .event-card-placeholder {
+        width: 350px;
+        height: 400px;
+        background: #f0f0f0;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        font-style: italic;
+    }
+
+    .benchmark-info {
+        background: #eef2ff;
+        border: 1px solid #c7d2fe;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-around;
+        font-size: 0.9em;
+        color: #4338ca;
+    }
+
+    .loading,
+    .no-events {
+        text-align: center;
+        font-size: 1.1em;
+        color: #666;
+        padding: 40px;
+    }
+</style>

@@ -1,0 +1,307 @@
+@page "/event-details/{EventId:int}"
+@using EventEase.Models
+@using EventEase.Services
+@inject EventService EventService
+@inject NavigationManager NavigationManager
+
+<div class="details-container">
+    @if (CurrentEvent == null)
+    {
+        <p class="loading">Event not found.</p>
+        <button class="btn-back" @onclick="GoBack">← Back to Events</button>
+    }
+    else
+    {
+        <header class="details-header">
+            <button class="btn-back" @onclick="GoBack">← Back to Events</button>
+            <h1>@CurrentEvent.Name</h1>
+        </header>
+
+        <div class="details-content">
+            <div class="details-main">
+                <div class="detail-section">
+                    <h2>📅 Date & Time</h2>
+                    <p>@CurrentEvent.Date.ToString("dddd, MMMM dd, yyyy")</p>
+                    <p class="time">@CurrentEvent.Date.ToString("h:mm tt")</p>
+                </div>
+
+                <div class="detail-section">
+                    <h2>📍 Location</h2>
+                    <p>@CurrentEvent.Location</p>
+                </div>
+
+                <div class="detail-section">
+                    <h2>📝 Description</h2>
+                    <p>@CurrentEvent.Description</p>
+                </div>
+
+                <div class="detail-section">
+                    <h2>👥 Attendance</h2>
+                    <p>@CurrentEvent.RegisteredAttendees of @CurrentEvent.Capacity seats registered</p>
+                    <div class="capacity-bar">
+                        <div class="capacity-fill" style="width: @GetCapacityPercentage()"></div>
+                    </div>
+                    <p class="capacity-status">@GetAvailableSeats() seats available</p>
+                </div>
+            </div>
+
+            <div class="details-sidebar">
+                <div class="registration-box">
+                    <h3>Ready to join?</h3>
+                    <button 
+                        class="btn-register" 
+                        @onclick="() => NavigateToRegister(CurrentEvent.Id)"
+                        disabled="@(CurrentEvent.AvailableSeats <= 0)">
+                        @(CurrentEvent.AvailableSeats <= 0 ? "Event Full" : "Register Now")
+                    </button>
+                    @if (CurrentEvent.AvailableSeats <= 0)
+                    {
+                        <p class="sold-out-message">This event has reached full capacity.</p>
+                    }
+                </div>
+
+                <div class="event-stats">
+                    <div class="stat">
+                        <span class="stat-label">Total Capacity</span>
+                        <span class="stat-value">@CurrentEvent.Capacity</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Registered</span>
+                        <span class="stat-value">@CurrentEvent.RegisteredAttendees</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Available</span>
+                        <span class="stat-value available">@CurrentEvent.AvailableSeats</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private Event? CurrentEvent;
+
+    /// <summary>
+    /// Loads event details when the page initializes.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        CurrentEvent = EventService.GetEventById(EventId);
+    }
+
+    /// <summary>
+    /// Calculates capacity percentage for the progress bar.
+    /// </summary>
+    private string GetCapacityPercentage()
+    {
+        if (CurrentEvent == null || CurrentEvent.Capacity == 0)
+            return "0%";
+        var pct = Math.Clamp((CurrentEvent.RegisteredAttendees / (double)CurrentEvent.Capacity) * 100.0, 0.0, 100.0);
+        return $"{pct}%";
+    }
+
+    /// <summary>
+    /// Gets the number of available seats.
+    /// </summary>
+    private int GetAvailableSeats()
+    {
+        return CurrentEvent?.AvailableSeats ?? 0;
+    }
+
+    /// <summary>
+    /// Navigates back to the events list.
+    /// </summary>
+    private void GoBack()
+    {
+        NavigationManager.NavigateTo("/events");
+    }
+
+    /// <summary>
+    /// Navigates to the registration page.
+    /// </summary>
+    private void NavigateToRegister(int eventId)
+    {
+        NavigationManager.NavigateTo($"/register/{eventId}");
+    }
+}
+
+<style>
+    .details-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .details-header {
+        margin-bottom: 30px;
+    }
+
+    .btn-back {
+        background: #f0f0f0;
+        border: 1px solid #ddd;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: 500;
+        margin-bottom: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-back:hover {
+        background: #e8e8e8;
+    }
+
+    .details-header h1 {
+        font-size: 2.2em;
+        color: #333;
+        margin: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .details-content {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 30px;
+    }
+
+    .detail-section {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+
+    .detail-section h2 {
+        color: #667eea;
+        margin-top: 0;
+        margin-bottom: 10px;
+        font-size: 1.3em;
+    }
+
+    .detail-section p {
+        color: #666;
+        line-height: 1.6;
+        margin: 5px 0;
+    }
+
+    .time {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .capacity-bar {
+        width: 100%;
+        height: 10px;
+        background: #e0e0e0;
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+
+    .capacity-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transition: width 0.3s ease;
+    }
+
+    .capacity-status {
+        font-size: 0.9em;
+        color: #999;
+        margin: 5px 0 0 0;
+    }
+
+    .details-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .registration-box {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    }
+
+    .registration-box h3 {
+        margin-top: 0;
+        color: #333;
+    }
+
+    .btn-register {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-register:hover:not(:disabled) {
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-register:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .sold-out-message {
+        color: #e74c3c;
+        font-size: 0.9em;
+        margin-top: 10px;
+    }
+
+    .event-stats {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .stat:last-child {
+        border-bottom: none;
+    }
+
+    .stat-label {
+        color: #666;
+        font-weight: 500;
+    }
+
+    .stat-value {
+        color: #333;
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+
+    .stat-value.available {
+        color: #667eea;
+    }
+
+    @@media (max-width: 768px) {
+        .details-content {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>

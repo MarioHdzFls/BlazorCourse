@@ -1,0 +1,306 @@
+@page "/register/{EventId:int}"
+@using EventEase.Models
+@using EventEase.Services
+@using Microsoft.AspNetCore.Components.Forms
+@inject EventService EventService
+@inject UserSessionService UserSession
+@inject AttendanceService AttendanceService
+@inject NavigationManager NavigationManager
+
+<div class="registration-container">
+    @if (CurrentEvent == null)
+    {
+        <p class="loading">Cargando información del evento...</p>
+    }
+    else
+    {
+        <header class="registration-header">
+            <button class="btn-back" @onclick="GoBack">Volver</button>
+            <h1>Registro para el Evento</h1>
+        </header>
+
+        <div class="registration-content">
+            <div class="event-summary">
+                <h2>@CurrentEvent.Name</h2>
+                <div class="summary-info">
+                    <p><strong>Fecha:</strong> @CurrentEvent.Date.ToString("MMMM dd, yyyy - h:mm tt")</p>
+                    <p><strong>Lugar:</strong> @CurrentEvent.Location</p>
+                    <p><strong>Lugares Disponibles:</strong> @(CurrentEvent.Capacity - AttendanceService.GetAttendanceCount(EventId)) / @CurrentEvent.Capacity</p>
+                </div>
+            </div>
+
+            @if (CurrentEvent.Capacity > AttendanceService.GetAttendanceCount(EventId))
+            {
+                <EditForm Model="@registrationModel" OnValidSubmit="HandleValidSubmit" class="registration-form">
+                    <DataAnnotationsValidator />
+                    
+                    <div class="form-group">
+                        <label for="name">Nombre Completo *</label>
+                        <InputText id="name" @bind-Value="registrationModel.Name" class="form-control" placeholder="Tu nombre" />
+                        <ValidationMessage For="@(() => registrationModel.Name)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Correo Electrónico *</label>
+                        <InputText id="email" @bind-Value="registrationModel.Email" class="form-control" placeholder="tu@email.com" />
+                        <ValidationMessage For="@(() => registrationModel.Email)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Teléfono</label>
+                        <InputText id="phone" @bind-Value="registrationModel.Phone" class="form-control" placeholder="Número de contacto" />
+                        <ValidationMessage For="@(() => registrationModel.Phone)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="company">Empresa</label>
+                        <InputText id="company" @bind-Value="registrationModel.Company" class="form-control" placeholder="Nombre de tu empresa" />
+                    </div>
+
+                    <div class="form-group checkbox">
+                        <InputCheckbox id="subscribe" @bind-Value="registrationModel.SubscribeNewsletter" />
+                        <label for="subscribe">Suscribirme al boletín de noticias</label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-submit">Confirmar Registro</button>
+                        <button type="button" class="btn-cancel" @onclick="GoBack">Cancelar</button>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <div class="success-message">
+                            <p><strong>✅ ¡Éxito!</strong> @successMessage</p>
+                        </div>
+                    }
+                </EditForm>
+            }
+            else
+            {
+                <div class="sold-out-notice">
+                    <h2>Evento Lleno</h2>
+                    <p>Lo sentimos, este evento ha alcanzado su capacidad máxima.</p>
+                    <button class="btn-explore" @onclick="GoBackToEvents">Explorar otros eventos</button>
+                </div>
+            }
+
+            <div class="attendance-tracker mt-4">
+                <h3>👥 Asistentes Registrados (@AttendanceService.GetAttendanceCount(EventId))</h3>
+                <ul class="attendee-list">
+                    @foreach (var attendee in AttendanceService.GetAttendeesForEvent(EventId))
+                    {
+                        <li>
+                            <span class="attendee-name">@attendee.Name</span>
+                            <span class="attendee-date">@attendee.RegistrationDate.ToString("g")</span>
+                        </li>
+                    }
+                    @if (!AttendanceService.GetAttendeesForEvent(EventId).Any())
+                    {
+                        <li class="no-attendees">Aún no hay asistentes registrados. ¡Sé el primero!</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private Event? CurrentEvent;
+    private RegistrationModel registrationModel = new();
+    private string successMessage = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        CurrentEvent = EventService.GetEventById(EventId);
+        
+        // Cargar datos de la sesión si existen
+        if (UserSession.IsLoggedIn)
+        {
+            registrationModel.Name = UserSession.UserName ?? "";
+            registrationModel.Email = UserSession.UserEmail ?? "";
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        // Guardar en el rastreador de asistencia
+        AttendanceService.RegisterAttendee(EventId, registrationModel.Name, registrationModel.Email);
+
+        // Guardar/Actualizar sesión del usuario
+        UserSession.SetUser(registrationModel.Name, registrationModel.Email);
+
+        successMessage = $"¡Gracias {registrationModel.Name}! Te has registrado correctamente. Se ha enviado una confirmación a {registrationModel.Email}.";
+        
+        // Opcional: limpiar algunos campos pero mantener la sesión
+        registrationModel.SubscribeNewsletter = false;
+
+        StateHasChanged();
+        await Task.Delay(3000);
+        NavigationManager.NavigateTo("/events");
+    }
+
+    private void GoBack()
+    {
+        NavigationManager.NavigateTo($"/event-details/{EventId}");
+    }
+
+    private void GoBackToEvents()
+    {
+        NavigationManager.NavigateTo("/events");
+    }
+}
+
+<style>
+    .registration-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .registration-header {
+        margin-bottom: 30px;
+    }
+
+    .btn-back {
+        background: #f0f0f0;
+        border: 1px solid #ddd;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: 500;
+        margin-bottom: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .registration-header h1 {
+        font-size: 2em;
+        color: #333;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .registration-content {
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .event-summary {
+        background: #f9f9f9;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        border-left: 4px solid #667eea;
+    }
+
+    .registration-form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        padding-bottom: 30px;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 30px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-control {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 1em;
+    }
+
+    .form-group.checkbox {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        flex: 2;
+    }
+
+    .btn-cancel {
+        background: #f0f0f0;
+        border: 1px solid #ddd;
+        padding: 12px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        flex: 1;
+    }
+
+    .validation-message {
+        color: #e74c3c;
+        font-size: 0.85em;
+        margin-top: 5px;
+    }
+
+    .success-message {
+        background: #d4edda;
+        color: #155724;
+        padding: 15px;
+        border-radius: 5px;
+        margin-top: 15px;
+    }
+
+    .attendance-tracker h3 {
+        font-size: 1.2em;
+        margin-bottom: 15px;
+        color: #333;
+    }
+
+    .attendee-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .attendee-list li {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 0.95em;
+    }
+
+    .attendee-name {
+        font-weight: 500;
+        color: #444;
+    }
+
+    .attendee-date {
+        color: #888;
+        font-size: 0.85em;
+    }
+
+    .no-attendees {
+        color: #999;
+        font-style: italic;
+        text-align: center;
+        padding: 20px !important;
+    }
+
+    .mt-4 { margin-top: 1.5rem; }
+</style>

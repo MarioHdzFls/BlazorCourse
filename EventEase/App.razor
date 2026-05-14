@@ -1,0 +1,19 @@
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Página no encontrada - EventEase</PageTitle>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <div class="not-found-container" style="text-align: center; padding: 50px;">
+                <h1 style="color: #e74c3c; font-size: 4rem;">404</h1>
+                <h2>¡Ups! Evento o página no encontrados</h2>
+                <p>Lo sentimos, no pudimos encontrar lo que estás buscando. Es posible que el evento haya expirado o la URL sea incorrecta.</p>
+                <a href="/events" class="btn btn-primary mt-3" style="background: linear-gradient(to right, #667eea, #764ba2); color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; display: inline-block;">
+                    Volver a la lista de eventos
+                </a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

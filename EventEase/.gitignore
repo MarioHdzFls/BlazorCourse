@@ -1,0 +1,55 @@
+# Build results
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.sln.iml
+*.VC.db
+*.opendb
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Rider
+.idea/
+.idea_modules/
+*.sln.iml
+out/
+
+# macOS
+.DS_Store
+
+# npm
+node_modules/
+package-lock.json
+yarn.lock
+
+# Local environment
+.env
+.env.local
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# OS specific
+Thumbs.db
+.directory
+
+# Blazor specific
+wwwroot/service-worker.js
+wwwroot/service-worker-assets.js

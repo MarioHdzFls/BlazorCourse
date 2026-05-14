@@ -1,0 +1,114 @@
+@inherits LayoutComponentBase
+@using EventEase.Services
+@implements IDisposable
+@inject UserSessionService UserSession
+
+<nav class="navbar">
+    <div class="navbar-container">
+        <div class="navbar-brand">
+            <a href="/" class="brand-link">
+                <span class="brand-icon">🎉</span>
+                <span class="brand-name">EventEase</span>
+            </a>
+        </div>
+        <div class="navbar-menu">
+            <a href="/" class="nav-link">Home</a>
+            <a href="/events" class="nav-link">Events</a>
+            
+            @if (UserSession.IsLoggedIn)
+            {
+                <div class="user-session">
+                    <span class="user-welcome">Hola, <strong>@UserSession.UserName</strong></span>
+                    <button class="btn-logout" @onclick="UserSession.Logout">Salir</button>
+                </div>
+            }
+        </div>
+    </div>
+</nav>
+
+<div class="main-content">
+    @Body
+</div>
+
+<footer class="footer">
+    <p>&copy; 2025 EventEase. All rights reserved. Developed for excellent event management.</p>
+</footer>
+
+@code {
+    protected override void OnInitialized()
+    {
+        UserSession.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        UserSession.OnChange -= StateHasChanged;
+    }
+}
+
+<style>
+    /* ... (previous styles) ... */
+    .navbar-menu {
+        display: flex;
+        gap: 30px;
+        align-items: center;
+    }
+
+    .user-session {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        background: rgba(0, 0, 0, 0.15);
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.9em;
+    }
+
+    .user-welcome strong {
+        color: #fff;
+    }
+
+    .btn-logout {
+        background: white;
+        color: #764ba2;
+        border: none;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.8em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .btn-logout:hover {
+        transform: scale(1.05);
+    }
+
+    .nav-link {
+        color: white;
+        padding: 8px 12px;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+    }
+
+    .nav-link:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    .main-content {
+        min-height: calc(100vh - 150px);
+    }
+
+    .footer {
+        background: #333;
+        color: white;
+        text-align: center;
+        padding: 20px;
+        margin-top: 40px;
+    }
+
+    .footer p {
+        margin: 0;
+        font-size: 0.9em;
+    }
+</style>

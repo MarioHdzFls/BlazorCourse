@@ -1,0 +1,270 @@
+@using EventEase.Models
+
+@if (Event == null)
+{
+    <div class="alert alert-warning" style="padding: 20px; background-color: #fff3cd; color: #856404; border-radius: 8px; margin-bottom: 20px;">
+        <p style="margin: 0;"><strong>⚠️ Advertencia:</strong> Datos del evento no disponibles o corruptos.</p>
+    </div>
+}
+else
+{
+    <div class="event-card">
+        <div class="card-header">
+            <h2 class="event-name">@(string.IsNullOrWhiteSpace(Event.Name) ? "Untitled Event" : Event.Name)</h2>
+            <span class="event-badge @GetStatusClass()">@GetAvailabilityStatus()</span>
+        </div>
+
+        <div class="card-body">
+            <div class="event-detail">
+                <strong>📅 Date:</strong>
+                <span>@(Event.Date == default ? "Date to be announced" : Event.Date.ToString("MMMM dd, yyyy - h:mm tt"))</span>
+            </div>
+
+            <div class="event-detail">
+                <strong>📍 Location:</strong>
+                <span>@(string.IsNullOrWhiteSpace(Event.Location) ? "Location to be announced" : Event.Location)</span>
+            </div>
+
+            <div class="event-detail">
+                <strong>📝 Description:</strong>
+                <p>@(string.IsNullOrWhiteSpace(Event.Description) ? "No description provided." : Event.Description)</p>
+            </div>
+
+            <div class="event-detail">
+                <strong>👥 Capacity:</strong>
+                <span>@Math.Max(0, Event.RegisteredAttendees) / @Math.Max(1, Event.Capacity) attendees registered</span>
+                <div class="capacity-bar">
+                    <div class="capacity-fill" style="width: @GetCapacityPercentage()"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <button class="btn-primary" @onclick="ViewDetails">View Details</button>
+            <button class="btn-secondary" disabled="@(Event.AvailableSeats <= 0 || Event.Capacity <= 0)" @onclick="Register">Register</button>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// Gets or sets the event data to display in the card.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public Event? Event { get; set; }
+
+    /// <summary>
+    /// Callback when the "View Details" button is clicked.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnViewDetails { get; set; }
+
+    /// <summary>
+    /// Callback when the "Register" button is clicked.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnRegister { get; set; }
+
+    /// <summary>
+    /// Calculates the capacity percentage for the progress bar and returns it as a CSS width string (e.g., "50%").
+    /// </summary>
+    /// <returns>The width value for the capacity bar.</returns>
+    private string GetCapacityPercentage()
+    {
+        if (Event == null || Event.Capacity <= 0)
+            return "0%";
+
+        var capacity = Math.Max(1, Event.Capacity);
+        var registered = Math.Max(0, Event.RegisteredAttendees);
+
+        var pct = Math.Clamp((registered / (double)capacity) * 100.0, 0.0, 100.0);
+        return $"{pct.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)}%";
+    }
+
+    /// <summary>
+    /// Determines the availability status of the event.
+    /// </summary>
+    /// <returns>A string indicating availability status.</returns>
+    private string GetAvailabilityStatus()
+    {
+        if (Event == null)
+            return "TBD";
+
+        if (Event.Capacity <= 0)
+            return "Invalid Capacity";
+
+        if (Event.AvailableSeats <= 0)
+            return "Sold Out";
+        else if (Event.AvailableSeats < 10)
+            return "Limited Seats";
+        else
+            return "Available";
+    }
+
+    private string GetStatusClass()
+    {
+        if (Event == null || Event.Capacity <= 0 || Event.AvailableSeats <= 0) return "status-sold-out";
+        if (Event.AvailableSeats < 10) return "status-limited";
+        return "status-available";
+    }
+
+    private async Task ViewDetails()
+    {
+        if (Event == null)
+            return;
+
+        if (OnViewDetails.HasDelegate)
+            await OnViewDetails.InvokeAsync(Event.Id);
+    }
+
+    private async Task Register()
+    {
+        if (Event == null || Event.AvailableSeats <= 0)
+            return;
+
+        if (OnRegister.HasDelegate)
+            await OnRegister.InvokeAsync(Event.Id);
+    }
+}
+
+<style>
+    .event-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        margin-bottom: 20px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .event-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .event-name {
+        margin: 0;
+        font-size: 1.25em;
+        font-weight: bold;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .event-badge {
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.75em;
+        font-weight: bold;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .status-available { background-color: rgba(46, 204, 113, 0.3); }
+    .status-limited { background-color: rgba(241, 196, 15, 0.3); }
+    .status-sold-out { background-color: rgba(231, 76, 60, 0.3); }
+
+    .card-body {
+        padding: 20px;
+        flex-grow: 1;
+    }
+
+    .event-detail {
+        margin-bottom: 12px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .event-detail strong {
+        color: #333;
+        font-size: 0.9em;
+        margin-bottom: 2px;
+    }
+
+    .event-detail span,
+    .event-detail p {
+        color: #666;
+        font-size: 0.95em;
+        line-height: 1.4;
+    }
+
+    .event-detail p {
+        margin: 2px 0 0 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-orient: vertical;
+        overflow: hidden;
+    }
+
+    .capacity-bar {
+        width: 100%;
+        height: 6px;
+        background: #e0e0e0;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 6px;
+    }
+
+    .capacity-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        border-radius: 3px;
+        transition: width 0.3s ease;
+    }
+
+    .card-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #eee;
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+        padding: 8px 15px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9em;
+        transition: all 0.2s ease;
+        flex: 1;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        filter: brightness(1.1);
+    }
+
+    .btn-secondary {
+        background: #f8f9fa;
+        color: #495057;
+        border: 1px solid #dee2e6;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+        background: #e9ecef;
+    }
+
+    .btn-secondary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>

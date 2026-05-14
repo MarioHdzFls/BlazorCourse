@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <title>EventEase - Event Management System</title>
+    <base href="/" />
+    <link href="css/app.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+
+<body>
+    <div id="app">
+        <svg class="loading-spinner" viewBox="0 0 50 50">
+            <circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
+        </svg>
+        <p>Loading...</p>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        document.getElementById('blazor-error-ui')
+            .addEventListener('click', e => {
+                if (e.target.className == 'dismiss') {
+                    document.getElementById('blazor-error-ui').style.display = 'none';
+                }
+            });
+
+        window.addEventListener('beforeunload', function () {
+            document.getElementById('app').innerHTML = '<p>Loading...</p>';
+        });
+    </script>
+</body>
+
+</html>
